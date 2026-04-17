@@ -1,0 +1,470 @@
+
+<style>
+  @keyframes float { 0%,100%{transform:translateY(0px)} 50%{transform:translateY(-12px)} }
+  @keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+  @keyframes pop { 0%{transform:scale(0.8);opacity:0} 100%{transform:scale(1);opacity:1} }
+  @keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
+  @keyframes slideIn { from{transform:translateX(-30px);opacity:0} to{transform:translateX(0);opacity:1} }
+  @keyframes coinSpin { 0%{transform:rotateY(0deg)} 100%{transform:rotateY(360deg)} }
+  @keyframes wiggle { 0%,100%{transform:rotate(0deg)} 25%{transform:rotate(-5deg)} 75%{transform:rotate(5deg)} }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family: var(--font-sans); }
+  .screen { display:none; animation: pop 0.4s ease; }
+  .screen.active { display:block; }
+  .page { padding:20px; max-width:600px; margin:0 auto; }
+  .floating-bg { position:relative; overflow:hidden; }
+  .coin { position:absolute; font-size:20px; animation:float 3s ease-in-out infinite; pointer-events:none; }
+  .big-title { font-size:32px; font-weight:500; color:var(--color-text-primary); text-align:center; line-height:1.2; }
+  .sub { font-size:15px; color:var(--color-text-secondary); text-align:center; margin:10px 0 24px; }
+  .game-card { background:var(--color-background-primary); border:0.5px solid var(--color-border-tertiary); border-radius:var(--border-radius-lg); padding:20px; margin:12px 0; }
+  .label { font-size:13px; color:var(--color-text-secondary); margin-bottom:6px; display:block; }
+  .big-input { width:100%; padding:12px 16px; font-size:18px; border:1.5px solid var(--color-border-secondary); border-radius:var(--border-radius-md); background:var(--color-background-secondary); color:var(--color-text-primary); font-family:var(--font-sans); transition:border-color 0.2s; }
+  .big-input:focus { outline:none; border-color:#7F77DD; }
+  .currency-wrap { position:relative; }
+  .currency-sym { position:absolute; left:14px; top:50%; transform:translateY(-50%); font-size:18px; color:var(--color-text-secondary); }
+  .currency-wrap .big-input { padding-left:32px; }
+  .cta-btn { width:100%; padding:16px; font-size:18px; font-weight:500; border:none; border-radius:var(--border-radius-lg); cursor:pointer; transition:transform 0.15s, opacity 0.15s; animation:bounce 2s ease-in-out infinite; color:white; }
+  .cta-btn:hover { transform:scale(1.03); opacity:0.92; animation:none; }
+  .cta-btn:active { transform:scale(0.97); }
+  .btn-purple { background:linear-gradient(135deg,#7F77DD,#534AB7); }
+  .btn-green { background:linear-gradient(135deg,#1D9E75,#0F6E56); }
+  .btn-amber { background:linear-gradient(135deg,#EF9F27,#BA7517); }
+  .btn-coral { background:linear-gradient(135deg,#D85A30,#993C1D); }
+  .stat-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:12px 0; }
+  .stat-card { background:var(--color-background-secondary); border-radius:var(--border-radius-md); padding:14px; text-align:center; }
+  .stat-val { font-size:22px; font-weight:500; color:var(--color-text-primary); }
+  .stat-lbl { font-size:12px; color:var(--color-text-secondary); margin-top:4px; }
+  .health-bar-wrap { background:var(--color-background-secondary); border-radius:20px; height:18px; overflow:hidden; margin:8px 0; }
+  .health-bar { height:100%; border-radius:20px; transition:width 0.5s ease; }
+  .tag { display:inline-block; padding:4px 12px; border-radius:20px; font-size:12px; font-weight:500; margin:3px; cursor:pointer; border:1.5px solid transparent; transition:all 0.15s; }
+  .tag.selected { border-color:#7F77DD; }
+  .tx-item { background:var(--color-background-secondary); border-radius:var(--border-radius-md); padding:12px 16px; margin:8px 0; display:flex; justify-content:space-between; align-items:center; animation:slideIn 0.3s ease; }
+  .tx-emoji { font-size:20px; margin-right:10px; }
+  .verdict-box { border-radius:var(--border-radius-lg); padding:20px; text-align:center; margin:16px 0; animation:pop 0.3s ease; }
+  .verdict-title { font-size:24px; font-weight:500; }
+  .verdict-sub { font-size:14px; margin-top:8px; opacity:0.9; }
+  .progress-dots { display:flex; justify-content:center; gap:8px; margin:20px 0 10px; }
+  .dot { width:10px; height:10px; border-radius:50%; background:var(--color-border-tertiary); transition:background 0.3s; }
+  .dot.active { background:#7F77DD; }
+  .achievement { background:var(--color-background-secondary); border:0.5px solid var(--color-border-tertiary); border-radius:var(--border-radius-md); padding:12px 16px; margin:8px 0; display:flex; align-items:center; gap:12px; opacity:0.5; transition:opacity 0.3s; }
+  .achievement.unlocked { opacity:1; animation:pop 0.4s ease; }
+  .ach-icon { font-size:28px; animation:wiggle 2s ease-in-out infinite; }
+  .back-btn { background:none; border:0.5px solid var(--color-border-secondary); border-radius:var(--border-radius-md); padding:8px 16px; cursor:pointer; color:var(--color-text-secondary); font-size:13px; margin-bottom:16px; }
+  .back-btn:hover { background:var(--color-background-secondary); }
+  .section-title { font-size:17px; font-weight:500; color:var(--color-text-primary); margin:18px 0 8px; }
+  .alert { padding:12px 16px; border-radius:var(--border-radius-md); font-size:13px; margin:8px 0; }
+  .alert-warn { background:#FAEEDA; color:#633806; }
+  .alert-good { background:#EAF3DE; color:#27500A; }
+  .alert-bad { background:#FCEBEB; color:#501313; }
+  .nav-tabs { display:flex; gap:6px; margin-bottom:16px; flex-wrap:wrap; }
+  .nav-tab { padding:8px 16px; border-radius:20px; border:0.5px solid var(--color-border-secondary); cursor:pointer; font-size:13px; background:var(--color-background-secondary); color:var(--color-text-secondary); transition:all 0.15s; }
+  .nav-tab.active { background:#7F77DD; color:white; border-color:#7F77DD; }
+  .separator { border:none; border-top:0.5px solid var(--color-border-tertiary); margin:16px 0; }
+</style>
+
+<div id="s-landing" class="screen active">
+  <div class="floating-bg page" style="min-height:520px; padding-top:40px;">
+    <div class="coin" style="top:8%;left:10%;animation-delay:0s;">🪙</div>
+    <div class="coin" style="top:15%;right:12%;animation-delay:0.8s;font-size:14px;">💰</div>
+    <div class="coin" style="top:30%;left:5%;animation-delay:1.5s;font-size:16px;">✨</div>
+    <div class="coin" style="top:20%;right:5%;animation-delay:2s;font-size:18px;">🎯</div>
+    <div class="coin" style="top:50%;left:8%;animation-delay:0.5s;font-size:12px;">⭐</div>
+    <div class="coin" style="top:60%;right:10%;animation-delay:1.2s;font-size:14px;">🪙</div>
+
+    <div style="text-align:center; margin-bottom:28px;">
+      <div style="font-size:64px; animation:float 3s ease-in-out infinite; display:inline-block;">💸</div>
+    </div>
+    <div class="big-title">MoneyQuest</div>
+    <p class="sub">Your playful money manager.<br>Track. Save. Level up your finances.</p>
+
+    <div class="stat-grid" style="margin:20px 0;">
+      <div class="stat-card" style="border-left:3px solid #7F77DD;">
+        <div class="stat-val" style="color:#7F77DD;">🎮</div>
+        <div class="stat-lbl">Game-like tracking</div>
+      </div>
+      <div class="stat-card" style="border-left:3px solid #1D9E75;">
+        <div class="stat-val" style="color:#1D9E75;">🛡️</div>
+        <div class="stat-lbl">Budget protection</div>
+      </div>
+      <div class="stat-card" style="border-left:3px solid #EF9F27;">
+        <div class="stat-val" style="color:#EF9F27;">📊</div>
+        <div class="stat-lbl">Smart insights</div>
+      </div>
+      <div class="stat-card" style="border-left:3px solid #D85A30;">
+        <div class="stat-val" style="color:#D85A30;">🏆</div>
+        <div class="stat-lbl">Achievements</div>
+      </div>
+    </div>
+
+    <button class="cta-btn btn-purple" onclick="goTo('s-setup1')">🚀 Start Your Quest</button>
+    <p style="text-align:center;font-size:12px;color:var(--color-text-secondary);margin-top:12px;">All data saved locally on your device</p>
+  </div>
+</div>
+
+<div id="s-setup1" class="screen">
+  <div class="page">
+    <div class="progress-dots">
+      <div class="dot active"></div><div class="dot"></div><div class="dot"></div>
+    </div>
+    <div style="font-size:36px; text-align:center; margin:10px 0; animation:bounce 2s ease-in-out infinite; display:block;">💼</div>
+    <div class="big-title" style="font-size:24px;">Your daily finances</div>
+    <p class="sub">Let's understand your money flow first</p>
+
+    <div class="game-card">
+      <label class="label">Daily income (salary ÷ working days)</label>
+      <div class="currency-wrap">
+        <span class="currency-sym">₹</span>
+        <input class="big-input" type="number" id="daily-income" placeholder="e.g. 2000" min="0">
+      </div>
+    </div>
+
+    <div class="game-card">
+      <label class="label">Fixed daily expenses (rent, EMI, bills — per day)</label>
+      <div class="currency-wrap">
+        <span class="currency-sym">₹</span>
+        <input class="big-input" type="number" id="fixed-exp" placeholder="e.g. 500" min="0">
+      </div>
+    </div>
+
+    <div style="margin-top:8px;">
+      <button class="cta-btn btn-green" onclick="goStep2()">Next ➜</button>
+    </div>
+  </div>
+</div>
+
+<div id="s-setup2" class="screen">
+  <div class="page">
+    <div class="progress-dots">
+      <div class="dot active"></div><div class="dot active"></div><div class="dot"></div>
+    </div>
+    <div style="font-size:36px; text-align:center; margin:10px 0; animation:bounce 2s ease-in-out infinite; display:block;">🎯</div>
+    <div class="big-title" style="font-size:24px;">Set your limits</div>
+    <p class="sub">How much do you want to control?</p>
+
+    <div class="game-card">
+      <label class="label">Daily spending limit (max you'll spend on extras)</label>
+      <div class="currency-wrap">
+        <span class="currency-sym">₹</span>
+        <input class="big-input" type="number" id="spend-limit" placeholder="e.g. 800" min="0">
+      </div>
+    </div>
+
+    <div class="game-card">
+      <label class="label">Daily savings goal</label>
+      <div class="currency-wrap">
+        <span class="currency-sym">₹</span>
+        <input class="big-input" type="number" id="savings-goal" placeholder="e.g. 400" min="0">
+      </div>
+    </div>
+
+    <div id="setup-alert" style="display:none;"></div>
+    <div style="margin-top:8px;">
+      <button class="cta-btn btn-amber" onclick="goStep3()">Let's Play! 🎮</button>
+    </div>
+  </div>
+</div>
+
+<div id="s-dashboard" class="screen">
+  <div class="page">
+    <div class="nav-tabs">
+      <div class="nav-tab active" onclick="switchTab('tab-today')">Today</div>
+      <div class="nav-tab" onclick="switchTab('tab-history')">History</div>
+      <div class="nav-tab" onclick="switchTab('tab-achievements')">Trophies</div>
+      <div class="nav-tab" onclick="switchTab('tab-settings')">Settings</div>
+    </div>
+
+    <div id="tab-today">
+      <div id="budget-health" class="game-card" style="text-align:center;">
+        <div style="font-size:13px;color:var(--color-text-secondary);margin-bottom:6px;">Budget health</div>
+        <div id="health-emoji" style="font-size:40px;">😊</div>
+        <div id="health-label" style="font-size:15px;font-weight:500;margin:4px 0;">Looking good!</div>
+        <div class="health-bar-wrap" style="margin-top:10px;">
+          <div class="health-bar" id="health-bar" style="width:100%;background:#1D9E75;"></div>
+        </div>
+        <div style="font-size:12px;color:var(--color-text-secondary);margin-top:4px;" id="health-pct">100% budget remaining</div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-val" id="ds-limit">₹0</div>
+          <div class="stat-lbl">Limit</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="ds-spent">₹0</div>
+          <div class="stat-lbl">Spent today</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="ds-left">₹0</div>
+          <div class="stat-lbl">Left to spend</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="ds-saved">₹0</div>
+          <div class="stat-lbl">Saved today</div>
+        </div>
+      </div>
+
+      <div class="section-title">Add a transaction</div>
+      <div class="game-card">
+        <label class="label">What are you spending on?</label>
+        <input class="big-input" type="text" id="tx-desc" placeholder="e.g. Lunch, Auto, Coffee..." style="font-size:15px;margin-bottom:10px;">
+        <label class="label">Category</label>
+        <div id="cat-tags" style="margin-bottom:10px;">
+          <span class="tag" style="background:#EEEDFE;color:#3C3489;" onclick="selectCat(this,'Food')">🍕 Food</span>
+          <span class="tag" style="background:#E1F5EE;color:#085041;" onclick="selectCat(this,'Transport')">🚌 Transport</span>
+          <span class="tag" style="background:#FAEEDA;color:#633806;" onclick="selectCat(this,'Shopping')">🛍️ Shopping</span>
+          <span class="tag" style="background:#FAECE7;color:#4A1B0C;" onclick="selectCat(this,'Fun')">🎉 Fun</span>
+          <span class="tag" style="background:#E6F1FB;color:#042C53;" onclick="selectCat(this,'Health')">💊 Health</span>
+          <span class="tag" style="background:#EAF3DE;color:#173404;" onclick="selectCat(this,'Other')">📦 Other</span>
+        </div>
+        <label class="label">Amount</label>
+        <div class="currency-wrap" style="margin-bottom:12px;">
+          <span class="currency-sym">₹</span>
+          <input class="big-input" type="number" id="tx-amt" placeholder="0" min="0">
+        </div>
+        <div id="tx-verdict" style="display:none;"></div>
+        <button class="cta-btn btn-purple" onclick="checkTransaction()" style="animation:none;margin-bottom:8px;">🔍 Check if I can afford it</button>
+        <button id="confirm-btn" style="display:none;" class="cta-btn btn-green" onclick="addTransaction()" >✅ Yes, add this!</button>
+      </div>
+
+      <div class="section-title">Today's transactions</div>
+      <div id="tx-list"><p style="color:var(--color-text-secondary);font-size:14px;text-align:center;padding:20px 0;">No transactions yet today 🎉</p></div>
+    </div>
+
+    <div id="tab-history" style="display:none;">
+      <div class="section-title">Spending history</div>
+      <div id="history-list"><p style="color:var(--color-text-secondary);font-size:14px;text-align:center;padding:20px 0;">No history yet. Start tracking!</p></div>
+    </div>
+
+    <div id="tab-achievements" style="display:none;">
+      <div class="section-title">Your trophies</div>
+      <div id="ach-list"></div>
+    </div>
+
+    <div id="tab-settings" style="display:none;">
+      <div class="section-title">Update settings</div>
+      <div class="game-card">
+        <label class="label">Daily income</label>
+        <div class="currency-wrap"><span class="currency-sym">₹</span><input class="big-input" type="number" id="s-income" style="font-size:15px;"></div>
+      </div>
+      <div class="game-card">
+        <label class="label">Fixed daily expenses</label>
+        <div class="currency-wrap"><span class="currency-sym">₹</span><input class="big-input" type="number" id="s-fixed" style="font-size:15px;"></div>
+      </div>
+      <div class="game-card">
+        <label class="label">Spending limit</label>
+        <div class="currency-wrap"><span class="currency-sym">₹</span><input class="big-input" type="number" id="s-limit" style="font-size:15px;"></div>
+      </div>
+      <div class="game-card">
+        <label class="label">Savings goal</label>
+        <div class="currency-wrap"><span class="currency-sym">₹</span><input class="big-input" type="number" id="s-savings" style="font-size:15px;"></div>
+      </div>
+      <button class="cta-btn btn-green" onclick="saveSettings()" style="animation:none;margin-top:8px;">💾 Save changes</button>
+      <button class="cta-btn" style="animation:none;margin-top:8px;background:#FCEBEB;color:#501313;border:none;" onclick="resetAll()">🗑️ Reset all data</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let state = {
+  income:0, fixedExp:0, spendLimit:0, savingsGoal:0,
+  todaySpent:0, todayDate:'', transactions:[], history:[], selectedCat:'Other'
+};
+
+const ACHIEVEMENTS = [
+  {id:'first_tx', icon:'🥇', title:'First transaction', desc:'Logged your very first expense'},
+  {id:'under_limit', icon:'🛡️', title:'Budget guardian', desc:'Stayed under limit for a full day'},
+  {id:'saver', icon:'💰', title:'Super saver', desc:'Hit your savings goal for the day'},
+  {id:'streak3', icon:'🔥', title:'3-day streak', desc:'Tracked 3 days in a row'},
+  {id:'frugal', icon:'🧘', title:'Zen spender', desc:'Spent less than 50% of limit in a day'},
+];
+
+function save() { localStorage.setItem('mq_state', JSON.stringify(state)); }
+function load() {
+  const d = localStorage.getItem('mq_state');
+  if(d) state = JSON.parse(d);
+  checkDayRollover();
+}
+function checkDayRollover() {
+  const today = new Date().toDateString();
+  if(state.todayDate !== today) {
+    if(state.todayDate && state.transactions.length > 0) {
+      state.history.unshift({date: state.todayDate, spent: state.todaySpent, txs: state.transactions, limit: state.spendLimit});
+      if(state.history.length > 30) state.history.pop();
+      checkEndOfDayAchievements();
+    }
+    state.todayDate = today;
+    state.todaySpent = 0;
+    state.transactions = [];
+    save();
+  }
+}
+function goTo(id) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+function goStep2() {
+  const inc = parseFloat(document.getElementById('daily-income').value);
+  const fix = parseFloat(document.getElementById('fixed-exp').value);
+  if(!inc || inc<=0) { alert('Please enter your daily income!'); return; }
+  state.income = inc; state.fixedExp = fix||0;
+  save(); goTo('s-setup2');
+}
+function goStep3() {
+  const lim = parseFloat(document.getElementById('spend-limit').value);
+  const sav = parseFloat(document.getElementById('savings-goal').value);
+  const available = state.income - state.fixedExp;
+  const el = document.getElementById('setup-alert');
+  if(!lim || lim<=0) { alert('Please enter a spending limit!'); return; }
+  if(lim + (sav||0) > available) {
+    el.className='alert alert-warn'; el.style.display='block';
+    el.textContent = `⚠️ Heads up: limit + savings (₹${lim+(sav||0)}) exceeds available (₹${available.toFixed(0)}). Adjust if needed.`;
+  } else { el.style.display='none'; }
+  state.spendLimit = lim; state.savingsGoal = sav||0;
+  save(); loadDashboard(); goTo('s-dashboard');
+}
+function loadDashboard() {
+  updateStats();
+  renderTxList();
+  renderHistory();
+  renderAchievements();
+  const s = document.getElementById('s-income'); if(s) s.value = state.income;
+  const sf = document.getElementById('s-fixed'); if(sf) sf.value = state.fixedExp;
+  const sl = document.getElementById('s-limit'); if(sl) sl.value = state.spendLimit;
+  const ss = document.getElementById('s-savings'); if(ss) ss.value = state.savingsGoal;
+}
+function updateStats() {
+  const left = Math.max(0, state.spendLimit - state.todaySpent);
+  const saved = Math.max(0, state.income - state.fixedExp - state.todaySpent);
+  const pct = state.spendLimit > 0 ? Math.max(0, Math.round((left/state.spendLimit)*100)) : 100;
+  document.getElementById('ds-limit').textContent = '₹'+state.spendLimit.toLocaleString('en-IN');
+  document.getElementById('ds-spent').textContent = '₹'+state.todaySpent.toLocaleString('en-IN');
+  document.getElementById('ds-left').textContent = '₹'+left.toLocaleString('en-IN');
+  document.getElementById('ds-saved').textContent = '₹'+saved.toLocaleString('en-IN');
+  const bar = document.getElementById('health-bar');
+  const emoji = document.getElementById('health-emoji');
+  const label = document.getElementById('health-label');
+  const pctEl = document.getElementById('health-pct');
+  bar.style.width = pct+'%';
+  if(pct>70){bar.style.background='#1D9E75';emoji.textContent='😊';label.textContent='Looking great!';}
+  else if(pct>40){bar.style.background='#EF9F27';emoji.textContent='😐';label.textContent='Watch your spending';}
+  else if(pct>10){bar.style.background='#D85A30';emoji.textContent='😬';label.textContent='Getting tight!';}
+  else{bar.style.background='#E24B4A';emoji.textContent='😱';label.textContent='Limit almost gone!';}
+  pctEl.textContent = pct+'% budget remaining';
+}
+function selectCat(el, cat) {
+  document.querySelectorAll('#cat-tags .tag').forEach(t=>t.classList.remove('selected'));
+  el.classList.add('selected'); state.selectedCat = cat;
+}
+function checkTransaction() {
+  const amt = parseFloat(document.getElementById('tx-amt').value);
+  const desc = document.getElementById('tx-desc').value || 'this';
+  if(!amt||amt<=0){alert('Enter an amount!');return;}
+  const left = state.spendLimit - state.todaySpent;
+  const vEl = document.getElementById('tx-verdict');
+  const cBtn = document.getElementById('confirm-btn');
+  vEl.style.display='block'; cBtn.style.display='block';
+  if(amt <= left*0.5) {
+    vEl.className='verdict-box'; vEl.style.background='#EAF3DE'; vEl.style.color='#173404';
+    vEl.innerHTML=`<div class="verdict-title">✅ Go for it!</div><div class="verdict-sub">₹${amt} is well within budget. You have ₹${left.toFixed(0)} left.</div>`;
+  } else if(amt <= left) {
+    vEl.className='verdict-box'; vEl.style.background='#FAEEDA'; vEl.style.color='#412402';
+    vEl.innerHTML=`<div class="verdict-title">⚠️ Possible, but careful</div><div class="verdict-sub">₹${amt} uses ${Math.round((amt/left)*100)}% of remaining budget (₹${left.toFixed(0)} left).</div>`;
+  } else {
+    vEl.className='verdict-box'; vEl.style.background='#FCEBEB'; vEl.style.color='#501313';
+    vEl.innerHTML=`<div class="verdict-title">❌ Over budget!</div><div class="verdict-sub">₹${amt} exceeds remaining ₹${left.toFixed(0)}. Consider skipping or reducing.</div>`;
+    cBtn.textContent='⚡ Add anyway (over budget)'; cBtn.style.background='#E24B4A';
+  }
+}
+function addTransaction() {
+  const amt = parseFloat(document.getElementById('tx-amt').value);
+  const desc = document.getElementById('tx-desc').value || 'Expense';
+  if(!amt||amt<=0) return;
+  const catEmojis = {Food:'🍕',Transport:'🚌',Shopping:'🛍️',Fun:'🎉',Health:'💊',Other:'📦'};
+  state.transactions.push({desc, amt, cat: state.selectedCat, emoji: catEmojis[state.selectedCat]||'📦', time: new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})});
+  state.todaySpent += amt;
+  document.getElementById('tx-amt').value='';
+  document.getElementById('tx-desc').value='';
+  document.getElementById('tx-verdict').style.display='none';
+  document.getElementById('confirm-btn').style.display='none';
+  document.getElementById('confirm-btn').textContent='✅ Yes, add this!';
+  document.getElementById('confirm-btn').style.background='';
+  checkAchievements();
+  save(); updateStats(); renderTxList();
+}
+function renderTxList() {
+  const el = document.getElementById('tx-list');
+  if(!state.transactions.length){el.innerHTML='<p style="color:var(--color-text-secondary);font-size:14px;text-align:center;padding:20px 0;">No transactions yet today 🎉</p>';return;}
+  el.innerHTML = [...state.transactions].reverse().map(t=>`
+    <div class="tx-item">
+      <div style="display:flex;align-items:center;">
+        <span class="tx-emoji">${t.emoji}</span>
+        <div><div style="font-size:14px;font-weight:500;">${t.desc}</div><div style="font-size:12px;color:var(--color-text-secondary);">${t.cat} · ${t.time}</div></div>
+      </div>
+      <div style="font-size:16px;font-weight:500;color:#D85A30;">-₹${t.amt.toLocaleString('en-IN')}</div>
+    </div>`).join('');
+}
+function renderHistory() {
+  const el = document.getElementById('history-list');
+  if(!state.history.length){el.innerHTML='<p style="color:var(--color-text-secondary);font-size:14px;text-align:center;padding:20px 0;">No history yet. Start tracking!</p>';return;}
+  el.innerHTML = state.history.map(d=>{
+    const pct = d.limit>0?Math.round((d.spent/d.limit)*100):0;
+    const color = pct<70?'#1D9E75':pct<100?'#EF9F27':'#E24B4A';
+    return `<div class="game-card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span style="font-size:14px;font-weight:500;">${d.date}</span><span style="font-size:14px;color:${color};">₹${d.spent.toLocaleString('en-IN')} / ₹${d.limit.toLocaleString('en-IN')}</span></div>
+    <div class="health-bar-wrap"><div class="health-bar" style="width:${Math.min(100,pct)}%;background:${color};"></div></div>
+    <div style="font-size:12px;color:var(--color-text-secondary);margin-top:6px;">${d.txs.length} transactions · ${pct}% of limit used</div></div>`;
+  }).join('');
+}
+function renderAchievements() {
+  const el = document.getElementById('ach-list');
+  const unlocked = state.achievements||[];
+  el.innerHTML = ACHIEVEMENTS.map(a=>`
+    <div class="achievement ${unlocked.includes(a.id)?'unlocked':''}">
+      <span class="ach-icon">${a.icon}</span>
+      <div><div style="font-size:14px;font-weight:500;">${a.title}</div><div style="font-size:12px;color:var(--color-text-secondary);">${a.desc}</div></div>
+      ${unlocked.includes(a.id)?'<span style="margin-left:auto;font-size:12px;background:#EAF3DE;color:#27500A;padding:4px 10px;border-radius:20px;">Unlocked!</span>':''}
+    </div>`).join('');
+}
+function unlock(id) {
+  if(!state.achievements) state.achievements=[];
+  if(!state.achievements.includes(id)) { state.achievements.push(id); save(); }
+}
+function checkAchievements() {
+  if(state.transactions.length===1) unlock('first_tx');
+  if(state.todaySpent < state.spendLimit*0.5 && state.transactions.length>0) unlock('frugal');
+}
+function checkEndOfDayAchievements() {
+  if(state.todaySpent <= state.spendLimit) unlock('under_limit');
+  const saved = state.income - state.fixedExp - state.todaySpent;
+  if(saved >= state.savingsGoal) unlock('saver');
+}
+function switchTab(id) {
+  ['tab-today','tab-history','tab-achievements','tab-settings'].forEach(t=>{
+    document.getElementById(t).style.display='none';
+  });
+  document.getElementById(id).style.display='block';
+  document.querySelectorAll('.nav-tab').forEach((el,i)=>{
+    el.classList.toggle('active', ['tab-today','tab-history','tab-achievements','tab-settings'][i]===id);
+  });
+  if(id==='tab-history') renderHistory();
+  if(id==='tab-achievements') renderAchievements();
+}
+function saveSettings() {
+  state.income = parseFloat(document.getElementById('s-income').value)||state.income;
+  state.fixedExp = parseFloat(document.getElementById('s-fixed').value)||state.fixedExp;
+  state.spendLimit = parseFloat(document.getElementById('s-limit').value)||state.spendLimit;
+  state.savingsGoal = parseFloat(document.getElementById('s-savings').value)||state.savingsGoal;
+  save(); updateStats();
+  alert('Settings saved! ✅');
+}
+function resetAll() {
+  if(confirm('Reset ALL data? This cannot be undone.')) {
+    localStorage.removeItem('mq_state');
+    state={income:0,fixedExp:0,spendLimit:0,savingsGoal:0,todaySpent:0,todayDate:'',transactions:[],history:[]};
+    goTo('s-landing');
+  }
+}
+load();
+if(state.spendLimit>0) { loadDashboard(); goTo('s-dashboard'); }
+</script>
